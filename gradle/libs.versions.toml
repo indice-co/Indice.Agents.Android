@@ -1,17 +1,18 @@
 [versions]
 agp = "9.4.1"
 coreKtx = "1.19.1"
-lifecycleRuntimeKtx = "2.11.0"
-lifecycleViewmodelCompose = "2.11.0"
-kotlin = "2.4.21"
-composeBom = "2026.09.00"
+lifecycleRuntimeKtx = "2.11.1"
+lifecycleViewmodelCompose = "2.11.1"
+kotlin = "2.5.0"
+composeBom = "2026.12.00"
 retrofit = "3.0.0"
-okhttp = "5.5.0"
+okhttp = "5.5.1"
 moshi = "1.15.2"
-kotlinx-serialization = "1.11.0"
-coil = "3.6.3"
+kotlinx-serialization = "1.13.0"
+coil = "3.7.0"
 paging = "3.5.3"
-commonMark = "0.30.1"
+commonMark = "0.33.0"
+vanniktechPublish = "0.37.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -53,6 +54,7 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+vanniktech-publish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktechPublish" }
 
 
 [bundles]

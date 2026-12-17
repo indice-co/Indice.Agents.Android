@@ -2,7 +2,43 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    id("maven-publish")
+    alias(libs.plugins.vanniktech.publish)
+}
+
+val libVersion = (findProperty("libVersion") as String?) ?: "1.0.3"
+
+mavenPublishing {
+    publishToMavenCentral()
+    if (providers.gradleProperty("signingInMemoryKey").isPresent) {
+        signAllPublications()
+    }
+
+    coordinates("gr.indice", "agents.android", libVersion)
+
+    pom {
+        name.set("Android Agents")
+        description.set("Indice Agents for Android")
+        url.set("https://github.com/indice-co/Indice.Agents.Android")
+
+        licenses {
+            license {
+                name.set("MIT License")
+                url.set("https://opensource.org/licenses/MIT")
+            }
+        }
+        developers {
+            developer {
+                id.set("indice-co")
+                name.set("Indice")
+                url.set("https://www.indice.gr")
+            }
+        }
+        scm {
+            url.set("https://github.com/indice-co/Indice.Agents.Android")
+            connection.set("scm:git:git://github.com/indice-co/Indice.Agents.Android.git")
+            developerConnection.set("scm:git:ssh://git@github.com/indice-co/Indice.Agents.Android.git")
+        }
+    }
 }
 
 android {
@@ -11,24 +47,24 @@ android {
     group = "gr.indice.agents"
     version = "1.0.3"
 
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-        }
-    }
-
-    afterEvaluate {
-        publishing {
-            publications {
-                register<MavenPublication>("release") {
-                    from(components["release"])
-                    groupId = project.group.toString()
-                    artifactId = "dex"
-                    version = project.version.toString()
-                }
-            }
-        }
-    }
+//    publishing {
+//        singleVariant("release") {
+//            withSourcesJar()
+//        }
+//    }
+//
+//    afterEvaluate {
+//        publishing {
+//            publications {
+//                register<MavenPublication>("release") {
+//                    from(components["release"])
+//                    groupId = project.group.toString()
+//                    artifactId = "dex"
+//                    version = project.version.toString()
+//                }
+//            }
+//        }
+//    }
 
     compileSdk {
         version = release(37)
