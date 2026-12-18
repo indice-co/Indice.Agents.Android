@@ -3,6 +3,7 @@ package gr.indice.agents.network.api
 
 import gr.indice.agents.network.ApiClient
 import gr.indice.agents.network.models.ChatRequest
+import gr.indice.agents.network.models.ChatSuggestions
 import gr.indice.agents.network.models.ConversationListItemResult
 import gr.indice.agents.network.models.DexConversation
 import gr.indice.agents.network.models.LikeRequest
@@ -57,6 +58,12 @@ internal interface SseApi {
         @Path("messageId") messageId: String,
         @Body request: LikeRequest
     ): Response<Unit>
+
+    @GET("api/my/chats/suggestions")
+    suspend fun getSuggestions(
+        @Query("category") category: String? = null
+    ): Response<ChatSuggestions>
+
 
     companion object {
         fun create(retrofit: Retrofit = ApiClient.retrofit): SseApi = retrofit.create()

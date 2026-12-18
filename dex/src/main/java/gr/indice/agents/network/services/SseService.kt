@@ -12,6 +12,7 @@ import gr.indice.agents.network.models.ChatData
 import gr.indice.agents.network.models.ChatPhase
 import gr.indice.agents.network.models.ChatRequest
 import gr.indice.agents.network.models.ChatSessionState
+import gr.indice.agents.network.models.ChatSuggestions
 import gr.indice.agents.network.models.ConversationListItem
 import gr.indice.agents.network.models.DexChatResponse
 import gr.indice.agents.network.models.DexChatRole
@@ -48,6 +49,8 @@ interface SseService {
     suspend fun likeMessage(chatId: String, messageId: String, like: Boolean?)
 
     suspend fun getMyChats(page: Int? = null, size: Int? = null, sort: Int? = null, search: String? = null): ResultSet<ConversationListItem>
+
+    suspend fun getSuggestions(category: String? = null): ChatSuggestions?
 
     fun reset()
 }
@@ -264,6 +267,14 @@ internal class SseServiceImpl(
                 ?.toBase()
                 ?: ResultSet()
         }
+
+    override suspend fun getSuggestions(category: String?): ChatSuggestions? {
+        return safeCall {
+            api.getSuggestions(category)
+                .takeIf { it.isSuccessful }
+                ?.body()
+        }
+    }
 
     override fun reset() {
         generation.incrementAndGet()

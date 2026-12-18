@@ -13,6 +13,7 @@ import gr.indice.agents.dex.utilities.Pager
 import gr.indice.agents.network.AgentClient
 import gr.indice.agents.network.models.AgentInfo
 import gr.indice.agents.network.models.ChatData
+import gr.indice.agents.network.models.ChatSuggestions
 import gr.indice.agents.network.models.ConversationListItem
 import gr.indice.agents.network.services.AgentsService
 import gr.indice.agents.network.services.SseService
@@ -81,10 +82,19 @@ internal class AgentUiViewModel(
             if (filter == null) page else page.filter(filter)
         }
 
+    var suggestions = MutableStateFlow<ChatSuggestions?>(null)
+
     init {
         viewModelScope.launch {
             agentsService.getAgents()
             isInitializing.value = false
+        }
+        fetchSuggestions()
+    }
+
+    private fun fetchSuggestions() {
+        viewModelScope.launch {
+            suggestions.value = sseService.getSuggestions()
         }
     }
 
@@ -155,6 +165,7 @@ internal class AgentUiViewModel(
     fun newChat() {
         stop()
         sseService.reset()
+        fetchSuggestions()
     }
 
     fun selectedAgent(agent: AgentInfo) {

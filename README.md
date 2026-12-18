@@ -20,7 +20,7 @@ This project is an Android client for the Indice agent service. It contains two 
 - Java 11+ (`compileOptions` source/target compatibility)
 - Jetpack Compose enabled in the consuming app
 
-### 1. Add the JitPack repository
+### 1. Add the Maven repository
 
 In your project's `settings.gradle.kts`:
 
@@ -30,7 +30,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven("https://jitpack.io")
     }
 }
 ```
@@ -42,13 +41,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url 'https://jitpack.io' }
     }
 }
 ```
 
 </details>
-> Using an older project layout? Add the same `maven("https://jitpack.io")` line to the
+> Using an older project layout? Add the same `mavenCentral()` line to the
 > `allprojects { repositories { ... } }` block in your root `build.gradle(.kts)` instead.
 
 ### 2. Add the dependency
@@ -57,20 +55,20 @@ In your app module's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("com.github.indice-co:Indice.Agents.Android:1.0.0")
+    implementation("gr.indice:agents.android:1.0.3")
 }
 ```
 
-Replace `1.0.0` with the latest release tag shown in the badge above.
+Replace `1.0.3` with the latest release tag shown in the badge above.
 
 #### Using a version catalog (`libs.versions.toml`)
 
 ```toml
 [versions]
-dex = "1.0.0"
+dex = "1.0.3"
  
 [libraries]
-dex = { group = "com.github.indice-co", name = "Indice.Agents.Android", version.ref = "dex" }
+dex = { group = "gr.indice", name = "agents.android", version.ref = "dex" }
 ```
 
 ```kotlin

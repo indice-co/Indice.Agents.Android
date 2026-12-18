@@ -1,6 +1,9 @@
 package gr.indice.agents.dex.ui.content
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -34,16 +39,17 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowOutward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Square
 import androidx.compose.material.icons.outlined.Error
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -96,6 +102,7 @@ import gr.indice.agents.dex.utilities.UiImageView
 import gr.indice.agents.dex.utilities.rememberRevealedText
 import gr.indice.agents.network.models.AgentInfo
 import gr.indice.agents.network.models.ChatPhase
+import gr.indice.agents.network.models.ChatSuggestions
 import gr.indice.agents.network.models.DexChatUsage
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -117,11 +124,11 @@ object ChatScreen {
         val onAgentSelection: (AgentInfo) -> Unit
     )
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun View(
         modifier: Modifier = Modifier,
         config: AgentUiConfig,
+        chatSuggestions: ChatSuggestions?,
         state: UiState,
         actions: Actions
     ) {
@@ -279,6 +286,39 @@ object ChatScreen {
 
                 }
 
+                AnimatedVisibility(
+                    visible = chatSuggestions != null && chatList.isEmpty(),
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    chatSuggestions?.let { suggestions ->
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            suggestions.prompts.forEach { prompt ->
+                                OutlinedButton(
+                                    onClick = {
+                                        actions.onSubmit(prompt)
+                                    }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.width(IntrinsicSize.Max),
+                                        horizontalArrangement = Arrangement.spacedBy(small),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            modifier = Modifier.weight(1f),
+                                            text = prompt,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                        Icon(imageVector = Icons.Default.ArrowOutward, contentDescription = "Send")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 InputView(
                     isConnected = state.isBusy,
                     placeholderText = stringResource(R.string.input_placeholder),
@@ -289,6 +329,7 @@ object ChatScreen {
                     stopStream = actions.stopStream,
                     onAgentSelection = actions.onAgentSelection
                 )
+
 
                 CompositionLocalProvider(LocalContentColor provides LocalContentColor.current.copy(alpha = 0.5f)) {
                     Text(

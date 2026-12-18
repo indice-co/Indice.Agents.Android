@@ -49,6 +49,7 @@ object AgentUiScreen {
         config: AgentUiConfig
     ) {
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
 
         val isReady = !uiState.isInitializing
 
@@ -111,6 +112,7 @@ object AgentUiScreen {
                 ChatScreen.View(
                     config = config,
                     state = uiState,
+                    chatSuggestions = suggestions,
                     actions = ChatScreen.Actions(
                         openMenu = {
                             scope.launch { drawerState.open() }
