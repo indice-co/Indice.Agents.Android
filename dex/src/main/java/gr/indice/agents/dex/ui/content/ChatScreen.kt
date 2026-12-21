@@ -93,6 +93,7 @@ import gr.indice.agents.dex.ui.elements.ConfirmationView
 import gr.indice.agents.dex.ui.elements.FooterMessageView
 import gr.indice.agents.dex.ui.elements.MultipleChoicesView
 import gr.indice.agents.dex.ui.elements.UnavailableTypeView
+import gr.indice.agents.dex.ui.elements.WeatherWidgetView
 import gr.indice.agents.dex.ui.theme.default
 import gr.indice.agents.dex.ui.theme.small
 import gr.indice.agents.dex.utilities.AgentUiConfig
@@ -389,6 +390,12 @@ object ChatScreen {
                     }
                     is ChatContentType.Confirmation -> {
                         ConfirmationView.View(data = item.content.data, isActive = isActive) { onReply(it) }
+                    }
+                    is ChatContentType.Operation -> {
+
+                    }
+                    is ChatContentType.WeatherWidget -> {
+                        WeatherWidgetView.View(weather = item.content.weatherModel)
                     }
                     is ChatContentType.Unsupported -> {
                         UnavailableTypeView.View(logo = logo, mediaType = item.content.mediaType)

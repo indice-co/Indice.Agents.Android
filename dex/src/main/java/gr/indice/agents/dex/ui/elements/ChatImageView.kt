@@ -1,6 +1,5 @@
 package gr.indice.agents.dex.ui.elements
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -35,16 +34,16 @@ object ChatImageView {
             is ChatContentType.ImageUrl  -> content.url.toString()
             else -> null
         }
-        if (model == null) {
-            Image(painter = painterResource(R.drawable.dex_logo_default), "Image unavailable")
-            return
-        }
+//        if (model == null) {
+//            Image(painter = painterResource(R.drawable.dex_logo_default), "Image unavailable")
+//            return
+//        }
 
         val context = LocalContext.current
         val imageLoader = remember { ChatImageLoader.get(context) }
         val request = remember(content) {
             ImageRequest.Builder(context)
-                .data(model)
+                .data(model ?: "https://agents.indice.gr/dex-logo.svg")
                 .crossfade(true)
                 .build()
         }

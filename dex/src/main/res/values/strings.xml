@@ -12,4 +12,14 @@
     <string name="alert_delete_btn_delete">Delete</string>
     <string name="sources">{COUNT} sources</string>
     <string name="loading">Loading</string>
+
+    <string name="weather_feels_like">Feels like</string>
+    <string name="weather_humidity">Humidity</string>
+    <string name="weather_wind">Wind</string>
+
+    <string name="weather_temperature_value">%1$d°C</string>
+    <string name="weather_humidity_value">%1$d%%</string>
+    <string name="weather_wind_value">%1$d km/h</string>
+
+    <string name="weather_attribution"><![CDATA[Powered by <a href="https://www.weatherapi.com/">WeatherAPI.com</a>. Weather information displayed here is provided for general informational purposes only.]]></string>
 </resources>

@@ -5,7 +5,14 @@ import gr.indice.agents.dex.models.ChatContent
 import gr.indice.agents.dex.models.ChatContentType
 import gr.indice.agents.dex.models.ConfirmData
 import gr.indice.agents.dex.models.ImageReference
+import gr.indice.agents.dex.models.OperationType
 import gr.indice.agents.dex.models.Severity
+import gr.indice.agents.dex.models.WeatherModel
+import gr.indice.agents.dex.utilities.OperationName.ChallengeRequestPort
+import gr.indice.agents.dex.utilities.OperationName.OperationRequest
+import gr.indice.agents.dex.utilities.OperationName.OtpRequest
+import gr.indice.agents.dex.utilities.OperationName.PaymentRequest
+import gr.indice.agents.dex.utilities.OperationName.UserInputRequest
 import gr.indice.agents.network.models.ChatMessageContent
 import gr.indice.agents.network.models.ChatMessagePart
 import kotlinx.serialization.json.Json
@@ -13,6 +20,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.nio.ByteBuffer
@@ -36,12 +45,27 @@ private fun jsonObject(value: String): JsonObject? =
     runCatching { Json.parseToJsonElement(value) as? JsonObject }.getOrNull()
 
 
+enum class OperationName {
+    OperationRequest,
+    UserInputRequest,
+    ChallengeRequestPort,
+    OtpRequest,
+    PaymentRequest;
+
+    companion object {
+        fun valueOf(value: String?): OperationName? {
+            return entries.find { it.name == value }
+        }
+    }
+}
+
 object ChatContentMapper {
     private const val MULTIPLE_CHOICE = "application/vnd.indice.multiple-choice+json"
     private const val CALLOUT = "application/vnd.indice.callout+json"
     private const val CONFIRM = "application/vnd.indice.confirm+json"
     private const val IMAGE_ENVELOPE = "application/vnd.indice.image+json"
     private const val FUNCTION_CALL = "application/vnd.indice.function-call.request+json"
+    private const val CLIENT_FUNCTION_CALL = "application/vnd.indice.client-function+json"
 
     private val TEXT_TYPES = setOf("text/html", "text/plain", "text/markdown", "text")
     private val json = Json { ignoreUnknownKeys = true }
@@ -70,9 +94,10 @@ object ChatContentMapper {
     private fun classify(part: ChatMessagePart): Classified {
         val type = part.contentType.mediaType()
         val caption = part.name.nonempty()
+        val requestId = part.requestId
         val value = part.value
 
-        envelopeContent(type, value)?.let { return Classified(it, caption) }
+        envelopeContent(requestId = requestId, type = type, name = caption, value = value)?.let { return Classified(it, caption) }
 
         if (type == IMAGE_ENVELOPE) {
             val image = runCatching { json.decodeFromString<ImageReference>(value) }.getOrNull()
@@ -143,7 +168,74 @@ object ChatContentMapper {
         return if (isSafe) ChatContentType.ImageUrl(url) else ChatContentType.Unavailable(declaredType)
     }
 
-    private fun envelopeContent(type: String?, value: String): ChatContentType? = when (type) {
+    private fun envelopeContent(requestId: String?, type: String?, name: String?, value: String): ChatContentType? = when (type) {
+        CLIENT_FUNCTION_CALL -> {
+            if (name == "showWeather") {
+                val whether = json.decodeFromString<WeatherModel>(value)
+                ChatContentType.WeatherWidget(whether)
+            } else {
+                ChatContentType.Unavailable(type)
+            }
+        }
+        FUNCTION_CALL -> {
+            //https://github.com/indice-co/Indice.Agents.iOS/blob/feature/operations/Sources/AgentsClient/Content/ChatContentItem.swift
+            val opType = OperationName.valueOf(name)
+            val fields = jsonObject(value)
+            if (requestId == null || opType == null || fields == null) {
+                return ChatContentType.Unavailable(type)
+            }
+
+            val data = fields["data"] as? JsonObject
+            val payload = data?.get("value") as? JsonObject ?: data
+
+            when(opType) {
+                OperationRequest -> {
+                    val supportedOperations = payload
+                        ?.get("supportedOperations")
+                        ?.jsonArray
+                        ?.mapNotNull {
+                            val operation = it.jsonObject["operation"].string().orEmpty()
+                            val description = it.jsonObject["operationDescription"].string().orEmpty()
+                            OperationType.OperationInfo(operation = operation, description = description)
+                        }
+                        .orEmpty()
+
+                    ChatContentType.Operation(
+                        requestId = requestId,
+                        type = OperationType.OperationRequest(supportedOperations),
+                        caption = name.orEmpty()
+                    )
+                }
+                UserInputRequest -> ChatContentType.Operation(
+                    requestId = requestId,
+                    type = OperationType.UserInputRequest(payload?.get("message")?.string().orEmpty()),
+                    caption = name.orEmpty()
+                )
+                ChallengeRequestPort -> ChatContentType.Operation(
+                    requestId = requestId,
+                    type = OperationType.ChallengeRequestPort(payload?.get("message")?.string().orEmpty()),
+                    caption = name.orEmpty()
+                )
+                OtpRequest -> {
+                    val challenge = payload?.get("challengeCode")?.string()
+                    val expirationDate = payload?.get("expirationDate")?.string()
+                    if (challenge == null || expirationDate == null) {
+                        return ChatContentType.Unavailable(type)
+                    }
+
+                    ChatContentType.Operation(
+                        requestId = requestId,
+                        type = OperationType.OtpRequest(challengeCode = challenge, expirationDate = expirationDate),
+                        caption = name.orEmpty()
+                    )
+                }
+                PaymentRequest ->  ChatContentType.Operation(
+                    requestId = requestId,
+                    type = OperationType.PaymentRequest(methods = payload?.get("methods")?.jsonArray?.mapNotNull { it.string().orEmpty() }.orEmpty()),
+                    caption = name.orEmpty()
+                )
+            }
+        }
         MULTIPLE_CHOICE -> jsonObject(value)
             ?.let { fields ->
                 val options = (fields["options"] as? JsonArray)

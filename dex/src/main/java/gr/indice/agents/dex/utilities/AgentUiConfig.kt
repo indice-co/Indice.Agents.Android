@@ -7,8 +7,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
-import gr.indice.agents.dex.R
 import gr.indice.agents.dex.ui.theme.LightBackground
 import gr.indice.agents.dex.ui.theme.LightError
 import gr.indice.agents.dex.ui.theme.LightOnBackground
@@ -22,7 +20,7 @@ object AgentUiDefault {
     fun default(): AgentUiConfig {
         return AgentUiConfig(
             name = "Dex",
-            icon = UiImage.Resource(painterResource(R.drawable.dex_logo_default)),
+            icon = UiImage.Url("https://agents.indice.gr/dex-logo.svg"),
             colors = defaultColors()
         )
     }
