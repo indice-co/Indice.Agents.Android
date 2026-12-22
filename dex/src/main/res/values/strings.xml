@@ -22,4 +22,8 @@
     <string name="weather_wind_value">%1$d km/h</string>
 
     <string name="weather_attribution"><![CDATA[Powered by <a href="https://www.weatherapi.com/">WeatherAPI.com</a>. Weather information displayed here is provided for general informational purposes only.]]></string>
+
+    <string name="otp_disclaimer">Enter the 6-digit code — it is sent automatically.</string>
+    <string name="paymethod_title">Select payment method</string>
+    <string name="pay_btn">Pay</string>
 </resources>

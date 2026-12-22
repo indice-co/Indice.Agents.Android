@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.filled.ArrowOutward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Square
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +52,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -62,6 +65,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -71,23 +75,29 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import gr.indice.agents.dex.R
 import gr.indice.agents.dex.models.ChatContent
 import gr.indice.agents.dex.models.ChatContentType
 import gr.indice.agents.dex.models.ChatItem
+import gr.indice.agents.dex.models.OperationType
 import gr.indice.agents.dex.models.UiState
 import gr.indice.agents.dex.models.isUser
 import gr.indice.agents.dex.models.shape
 import gr.indice.agents.dex.ui.elements.CalloutView
 import gr.indice.agents.dex.ui.elements.ChatHtmlView
 import gr.indice.agents.dex.ui.elements.ChatImageView
+import gr.indice.agents.dex.ui.elements.ChatOperationView
+import gr.indice.agents.dex.ui.elements.ChatPaymentView
 import gr.indice.agents.dex.ui.elements.CodeSnippet
 import gr.indice.agents.dex.ui.elements.ConfirmationView
 import gr.indice.agents.dex.ui.elements.FooterMessageView
@@ -98,6 +108,7 @@ import gr.indice.agents.dex.ui.theme.default
 import gr.indice.agents.dex.ui.theme.small
 import gr.indice.agents.dex.utilities.AgentUiConfig
 import gr.indice.agents.dex.utilities.LocalColors
+import gr.indice.agents.dex.utilities.PinInputField
 import gr.indice.agents.dex.utilities.UiImage
 import gr.indice.agents.dex.utilities.UiImageView
 import gr.indice.agents.dex.utilities.rememberRevealedText
@@ -111,6 +122,7 @@ import kotlinx.coroutines.launch
 import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 object ChatScreen {
 
@@ -392,7 +404,99 @@ object ChatScreen {
                         ConfirmationView.View(data = item.content.data, isActive = isActive) { onReply(it) }
                     }
                     is ChatContentType.Operation -> {
+                        val colors = LocalColors.current
 
+                        when(item.content.type) {
+                            is OperationType.ChallengeRequestPort -> {
+                                val input = rememberTextFieldState()
+                                OutlinedTextField(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    state = input,
+                                    shape = CircleShape,
+                                    enabled = isActive,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = colors.primary,
+                                        unfocusedBorderColor = colors.primary,
+                                        disabledBorderColor = colors.primary.copy(alpha = 0.5f),
+                                        focusedContainerColor = colors.background,
+                                        unfocusedContainerColor = colors.background,
+                                        disabledContainerColor = colors.background.copy(alpha = 0.5f),
+                                        focusedTextColor = colors.contentColor,
+                                        unfocusedTextColor = colors.contentColor,
+                                        disabledTextColor = colors.contentColor.copy(alpha = 0.5f),
+                                        focusedPlaceholderColor = colors.contentColor.copy(alpha = 0.4f),
+                                        unfocusedPlaceholderColor = colors.contentColor.copy(alpha = 0.4f),
+                                        disabledPlaceholderColor = colors.contentColor.copy(alpha = 0.4f)
+                                    ),
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                    trailingIcon = {
+                                        IconButton(
+                                            onClick = {
+                                                onReply(input.text.toString())
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.ArrowUpward,
+                                                contentDescription = null
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                            is OperationType.OperationRequest -> {
+                                ChatOperationView.View(
+                                    text = null,
+                                    operations = item.content.type.availableOperations,
+                                    enabled = isActive
+                                ) {
+                                    onReply(it)
+                                }
+                            }
+                            is OperationType.OtpRequest -> {
+                                Column {
+                                    var value by remember { mutableStateOf(TextFieldValue()) }
+
+                                    LaunchedEffect(value.text) {
+                                        if(value.text.count() == 6) {
+                                            onReply(value.text)
+                                        }
+                                    }
+
+                                    val focusRequester = remember { FocusRequester() }
+
+                                    LaunchedEffect(Unit) {
+                                        delay(2.5.seconds)
+                                        focusRequester.requestFocus()
+                                    }
+
+                                    PinInputField.View(
+                                        modifier = Modifier
+                                            .focusRequester(focusRequester)
+                                            .focusable(true),
+                                        value = value,
+                                        onValueChange = {
+                                            value = it
+                                        },
+                                        isEnable = isActive
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.otp_disclaimer),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                            is OperationType.PaymentRequest -> {
+                                ChatPaymentView.View(
+                                    methods = item.content.type.methods,
+                                    enable = isActive
+                                ) {
+                                    onReply(it)
+                                }
+                            }
+                            is OperationType.UserInputRequest -> {
+
+                            }
+                        }
                     }
                     is ChatContentType.WeatherWidget -> {
                         WeatherWidgetView.View(weather = item.content.weatherModel)
