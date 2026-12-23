@@ -5,8 +5,10 @@ import android.os.Build
 import coil3.ImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
+import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import coil3.util.DebugLogger
+import gr.indice.agents.dex.BuildConfig
 
 internal object ChatImageLoader {
     @Volatile
@@ -24,6 +26,7 @@ internal object ChatImageLoader {
                 else add(GifDecoder.Factory())
                 add(SvgDecoder.Factory())
             }
-            .logger(DebugLogger())
+            .logger(if (BuildConfig.DEBUG) DebugLogger() else null)
+            .crossfade(true)
             .build()
 }

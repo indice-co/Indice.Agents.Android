@@ -7,7 +7,6 @@ import gr.indice.agents.network.AgentClient
 import gr.indice.agents.network.adapters.DecodingHelpers.toProblemDetails
 import gr.indice.agents.network.adapters.PatchApplier
 import gr.indice.agents.network.api.SseApi
-import gr.indice.agents.network.models.AgentInfo
 import gr.indice.agents.network.models.ChatData
 import gr.indice.agents.network.models.ChatPhase
 import gr.indice.agents.network.models.ChatRequest
@@ -40,7 +39,7 @@ import java.util.concurrent.atomic.AtomicLong
 interface SseService {
     val state: StateFlow<ChatSessionState>
 
-    suspend fun sendMessage(request: String, agentInfo: AgentInfo?)
+    suspend fun sendMessage(chatRequest: ChatRequest)
 
     suspend fun loadConversation(chatId: String)
 
@@ -72,13 +71,13 @@ internal class SseServiceImpl(
         var started = false
     }
 
-    override suspend fun sendMessage(request: String, agentInfo: AgentInfo?) {
+    override suspend fun sendMessage(chatRequest: ChatRequest) {
         withContext(Dispatchers.IO) {
             val stream = StreamContext(session = generation.get(), pendingId = UUID.randomUUID().toString())
-            val chatRequest = ChatRequest(text = request, agentName = agentInfo?.name)
 
             updateSession(stream.session) {
-                it.copy(messages = it.messages + ChatData.UserRequest(request), phase = ChatPhase.Loading)
+                val message = chatRequest.text ?: chatRequest.parts?.firstOrNull { it.contentType == "text/plain" }?.value.orEmpty()
+                it.copy(messages = it.messages + ChatData.UserRequest(message), phase = ChatPhase.Loading)
             }
 
             try {

@@ -178,7 +178,6 @@ object ChatContentMapper {
             }
         }
         FUNCTION_CALL -> {
-            //https://github.com/indice-co/Indice.Agents.iOS/blob/feature/operations/Sources/AgentsClient/Content/ChatContentItem.swift
             val opType = OperationName.valueOf(name)
             val fields = jsonObject(value)
             if (requestId == null || opType == null || fields == null) {

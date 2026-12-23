@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 
 data class ChatRequest(
-    val text: String,
+    val text: String?,
     val parts: List<ChatMessagePart>? = null,
     val authorName: String? = null,
     val agentName: String? = null,

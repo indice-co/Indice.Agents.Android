@@ -15,7 +15,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import coil3.request.crossfade
 import gr.indice.agents.dex.R
 import gr.indice.agents.dex.models.ChatContentType
 import gr.indice.agents.dex.utilities.ChatImageLoader
@@ -37,14 +36,13 @@ object ChatImageView {
 //        if (model == null) {
 //            Image(painter = painterResource(R.drawable.dex_logo_default), "Image unavailable")
 //            return
-//        }
+//        }r
 
         val context = LocalContext.current
         val imageLoader = remember { ChatImageLoader.get(context) }
-        val request = remember(content) {
+        val request = remember(model) {
             ImageRequest.Builder(context)
                 .data(model ?: "https://agents.indice.gr/dex-logo.svg")
-                .crossfade(true)
                 .build()
         }
 

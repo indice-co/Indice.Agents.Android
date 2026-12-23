@@ -8,11 +8,14 @@ import androidx.paging.cachedIn
 import androidx.paging.filter
 import gr.indice.agents.dex.models.ChatItem
 import gr.indice.agents.dex.models.UiState
+import gr.indice.agents.dex.ui.content.ChatScreen
 import gr.indice.agents.dex.utilities.ChatContentMapper
 import gr.indice.agents.dex.utilities.Pager
 import gr.indice.agents.network.AgentClient
 import gr.indice.agents.network.models.AgentInfo
 import gr.indice.agents.network.models.ChatData
+import gr.indice.agents.network.models.ChatMessagePart
+import gr.indice.agents.network.models.ChatRequest
 import gr.indice.agents.network.models.ChatSuggestions
 import gr.indice.agents.network.models.ConversationListItem
 import gr.indice.agents.network.services.AgentsService
@@ -172,12 +175,37 @@ internal class AgentUiViewModel(
         selectedAgent.value = agent
     }
 
-    fun ask(question: String) {
+    fun ask(action: ChatScreen.SubmitAction) {
         if (job?.isActive == true) return
 
         val agent = selectedAgent.value ?: agentsService.agents.value.firstOrNull()
+
+        val request = when(action) {
+            is ChatScreen.SubmitAction.OperationResponse -> {
+                ChatRequest(
+                    text = null,
+                    parts = listOf(
+                        ChatMessagePart(
+                            value = action.value,
+                            contentType = "text/plain",
+                            requestId = action.requestId
+                        ),
+                        ChatMessagePart(
+                            value = action.message,
+                            contentType = action.contentType,
+                            requestId = action.requestId
+                        )
+                    ),
+                    agentName = agent?.name
+                )
+            }
+            is ChatScreen.SubmitAction.SimpleResponse -> {
+                ChatRequest(text = action.message, agentName = agent?.name)
+            }
+        }
+
         job = viewModelScope.launch {
-            sseService.sendMessage(question, agent)
+            sseService.sendMessage(request)
             refreshHistory()
         }
     }

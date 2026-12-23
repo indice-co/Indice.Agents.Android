@@ -165,6 +165,7 @@ object PinInputField {
                                             Text(
                                                 modifier = Modifier.align(Alignment.Center),
                                                 text = textValue,
+                                                color = colors.primary,
                                                 style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Normal),
                                                 textAlign = TextAlign.Center
                                             )

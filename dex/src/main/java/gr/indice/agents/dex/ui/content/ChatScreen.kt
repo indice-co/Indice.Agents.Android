@@ -119,6 +119,8 @@ import gr.indice.agents.network.models.DexChatUsage
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
 import kotlin.time.Duration.Companion.milliseconds
@@ -129,9 +131,19 @@ object ChatScreen {
     private val markdownParser = Parser.builder().build()
     private val htmlRenderer = HtmlRenderer.builder().build()
 
+    sealed interface SubmitAction {
+        data class SimpleResponse(val message: String): SubmitAction
+        data class OperationResponse(
+            val requestId: String,
+            val message: String,
+            val value: String,
+            val contentType: String = "application/vnd.indice.function-call.response+json"
+        ): SubmitAction
+    }
+
     data class Actions(
         val openMenu: () -> Unit,
-        val onSubmit: (String) -> Unit,
+        val onSubmit: (SubmitAction) -> Unit,
         val likeResponse: (chatId: String, messageId: String, Boolean?) -> Unit,
         val stopStream: () -> Unit,
         val onAgentSelection: (AgentInfo) -> Unit
@@ -168,6 +180,11 @@ object ChatScreen {
                                 modifier = Modifier.size(40.dp),
                                 uiImage = config.icon
                             )
+//                            DexLogo(
+//                                modifier = Modifier.size(40.dp),
+//                                state = if (state.isBusy) DexLogoState.Thinking else DexLogoState.Idle,
+//                                contentDescription = null, // the name is already next to it
+//                            )
                             Text(
                                 text = config.name,
                                 style = MaterialTheme.typography.headlineMedium
@@ -311,7 +328,7 @@ object ChatScreen {
                             suggestions.prompts.forEach { prompt ->
                                 OutlinedButton(
                                     onClick = {
-                                        actions.onSubmit(prompt)
+                                        actions.onSubmit(SubmitAction.SimpleResponse(prompt))
                                     }
                                 ) {
                                     Row(
@@ -338,7 +355,9 @@ object ChatScreen {
                     questionLimit = state.usage,
                     agents = state.agents,
                     selectedAgent = state.selectedAgent,
-                    onSubmit = actions.onSubmit,
+                    onSubmit = {
+                        actions.onSubmit(SubmitAction.SimpleResponse(it))
+                    },
                     stopStream = actions.stopStream,
                     onAgentSelection = actions.onAgentSelection
                 )
@@ -363,7 +382,7 @@ object ChatScreen {
         animate: Boolean,
         isActive: Boolean,
         logo: UiImage,
-        onReply: (String) -> Unit
+        onReply: (SubmitAction) -> Unit
     ) {
         Column(
             modifier = modifier,
@@ -395,13 +414,17 @@ object ChatScreen {
                         ChatImageView(content = item.content, caption = item.caption)
                     }
                     is ChatContentType.MultipleChoice -> {
-                        MultipleChoicesView.View(isActive = isActive, options = item.content.data) { onReply(it) }
+                        MultipleChoicesView.View(isActive = isActive, options = item.content.data) {
+                            onReply(SubmitAction.SimpleResponse(it))
+                        }
                     }
                     is ChatContentType.Callout -> {
                         CalloutView.View(callout = item.content.value)
                     }
                     is ChatContentType.Confirmation -> {
-                        ConfirmationView.View(data = item.content.data, isActive = isActive) { onReply(it) }
+                        ConfirmationView.View(data = item.content.data, isActive = isActive) {
+                            onReply(SubmitAction.SimpleResponse(it))
+                        }
                     }
                     is ChatContentType.Operation -> {
                         val colors = LocalColors.current
@@ -432,7 +455,11 @@ object ChatScreen {
                                     trailingIcon = {
                                         IconButton(
                                             onClick = {
-                                                onReply(input.text.toString())
+                                                onReply(SubmitAction.OperationResponse(
+                                                    requestId = item.content.requestId,
+                                                    message = buildJsonObject { put("userInput", input.text.toString()) }.toString(),
+                                                    value = input.text.toString()
+                                                ))
                                             }
                                         ) {
                                             Icon(
@@ -449,7 +476,11 @@ object ChatScreen {
                                     operations = item.content.type.availableOperations,
                                     enabled = isActive
                                 ) {
-                                    onReply(it)
+                                    onReply(SubmitAction.OperationResponse(
+                                        requestId = item.content.requestId,
+                                        message = buildJsonObject { put("selectedOperation", it) }.toString(),
+                                        value = it
+                                    ))
                                 }
                             }
                             is OperationType.OtpRequest -> {
@@ -458,7 +489,14 @@ object ChatScreen {
 
                                     LaunchedEffect(value.text) {
                                         if(value.text.count() == 6) {
-                                            onReply(value.text)
+                                            onReply(SubmitAction.OperationResponse(
+                                                requestId = item.content.requestId,
+                                                value = "OTP SEND",
+                                                message = buildJsonObject {
+                                                    put("challengeCode", item.content.type.challengeCode)
+                                                    put("otp", value.text)
+                                                }.toString()
+                                            ))
                                         }
                                     }
 
@@ -490,7 +528,11 @@ object ChatScreen {
                                     methods = item.content.type.methods,
                                     enable = isActive
                                 ) {
-                                    onReply(it)
+                                    onReply(SubmitAction.OperationResponse(
+                                        requestId = item.content.requestId,
+                                        message = buildJsonObject { put("method", it) }.toString(),
+                                        value = it
+                                    ))
                                 }
                             }
                             is OperationType.UserInputRequest -> {
