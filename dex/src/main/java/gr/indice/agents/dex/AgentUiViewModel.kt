@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import androidx.paging.filter
+import gr.indice.agents.dex.models.ChatContentType
 import gr.indice.agents.dex.models.ChatItem
+import gr.indice.agents.dex.models.OperationType
 import gr.indice.agents.dex.models.UiState
 import gr.indice.agents.dex.ui.content.ChatScreen
 import gr.indice.agents.dex.utilities.ChatContentMapper
@@ -30,6 +32,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 internal class AgentUiViewModel(
     private val sseService: SseService = AgentClient.service.sseService,
@@ -180,6 +184,37 @@ internal class AgentUiViewModel(
 
         val agent = selectedAgent.value ?: agentsService.agents.value.firstOrNull()
 
+        val userInputOperationRequest = uiState.value.chat
+            .filterIsInstance<ChatItem.AgentItem>()
+            .lastOrNull()
+            ?.chatContent
+            ?.map { it.content }
+            ?.filterIsInstance<ChatContentType.Operation>()
+            ?.lastOrNull { it.type is OperationType.UserInputRequest }
+
+        val opUserInputReq = userInputOperationRequest?.let {
+            val value = (action as? ChatScreen.SubmitAction.SimpleResponse)?.message.orEmpty()
+
+            val message = buildJsonObject { put("inputMessage", value) }.toString()
+
+            ChatRequest(
+                text = null,
+                parts = listOf(
+                    ChatMessagePart(
+                        value = value,
+                        contentType = "text/plain",
+                        requestId = it.requestId
+                    ),
+                    ChatMessagePart(
+                        value = message,
+                        contentType = "application/vnd.indice.function-call.response+json",
+                        requestId = it.requestId
+                    )
+                ),
+                agentName = agent?.name
+            )
+        }
+
         val request = when(action) {
             is ChatScreen.SubmitAction.OperationResponse -> {
                 ChatRequest(
@@ -205,7 +240,7 @@ internal class AgentUiViewModel(
         }
 
         job = viewModelScope.launch {
-            sseService.sendMessage(request)
+            sseService.sendMessage(opUserInputReq ?: request)
             refreshHistory()
         }
     }
